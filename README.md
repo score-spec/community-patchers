@@ -9,6 +9,7 @@ _Note: Do you have other examples that you would like to see in this list? Pleas
 ## For `score-compose`
 
 - `dapr.tpl`
+- `depends-on.tpl`
 - `microcks.tpl`
 - `ollama.tpl`
 - `unprivileged.tpl`
