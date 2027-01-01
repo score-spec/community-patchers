@@ -1,0 +1,9 @@
+apiVersion: score.dev/v1b1
+metadata:
+  name: print-date
+  annotations:
+    cronjob.score.dev/schedule: "*/5 * * * *"
+containers:
+  clock:
+    image: busybox:1.37
+    command: ["date"]

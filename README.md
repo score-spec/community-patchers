@@ -24,6 +24,7 @@ score-compose init \
 
 ## For `score-k8s`
 
+- `cronjob.tpl`
 - `delete-default-manifests.tpl`
 - `namespace-pss-restricted.tpl`
 - `namespace-with-allow-ingress-within-namespace-netpol.tpl`
@@ -39,6 +40,28 @@ score-k8s init \
     --patch-templates https://raw.githubusercontent.com/score-spec/community-patchers/refs/heads/main/score-k8s/unprivileged.tpl \
     --patch-templates https://raw.githubusercontent.com/score-spec/community-patchers/refs/heads/main/score-k8s/service-account.tpl
 ```
+
+### Run a Workload on a schedule
+
+Add `cronjob.score.dev/schedule` to your Score Workload's `metadata.annotations` with a quoted [Kubernetes cron schedule](https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/#schedule-syntax). For example, [score-cronjob.yaml](score-k8s/score-cronjob.yaml) runs `date` every five minutes:
+
+```yaml
+metadata:
+  name: print-date
+  annotations:
+    cronjob.score.dev/schedule: "*/5 * * * *"
+```
+
+From the root of this repository, run:
+
+```bash
+score-k8s init --no-sample --patch-templates score-k8s/cronjob.tpl
+score-k8s generate score-k8s/score-cronjob.yaml
+```
+
+`cronjob.tpl` replaces the generated Deployment with a `batch/v1` CronJob in `manifests.yaml`. It reuses the Pod template with `restartPolicy: OnFailure`. It leaves other resources and Workloads with missing or blank schedules unchanged.
+
+Use a Workload name of at most 52 characters, the [Kubernetes limit for CronJobs](https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/). If you use other templates that patch Deployments, list `cronjob.tpl` after them.
 
 ## Examples by the community using this library
 
