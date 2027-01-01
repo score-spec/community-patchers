@@ -1,0 +1,17 @@
+apiVersion: score.dev/v1b1
+metadata:
+  name: rollouts-demo
+  annotations:
+    rollouts.score.dev/strategy: canary
+containers:
+  demo:
+    image: argoproj/rollouts-demo:blue
+    readinessProbe:
+      httpGet:
+        path: /
+        port: 8080
+service:
+  ports:
+    http:
+      port: 80
+      targetPort: 8080

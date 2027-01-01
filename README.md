@@ -24,6 +24,7 @@ score-compose init \
 
 ## For `score-k8s`
 
+- `argo-rollouts.tpl`
 - `delete-default-manifests.tpl`
 - `namespace-pss-restricted.tpl`
 - `namespace-with-allow-ingress-within-namespace-netpol.tpl`
@@ -39,6 +40,31 @@ score-k8s init \
     --patch-templates https://raw.githubusercontent.com/score-spec/community-patchers/refs/heads/main/score-k8s/unprivileged.tpl \
     --patch-templates https://raw.githubusercontent.com/score-spec/community-patchers/refs/heads/main/score-k8s/service-account.tpl
 ```
+
+### Deploy a canary with Argo Rollouts
+
+Add `rollouts.score.dev/strategy: canary` to your Score Workload's `metadata.annotations`, as in [score-argo-rollouts.yaml](score-k8s/score-argo-rollouts.yaml). Generate the example from the repository root without a cluster:
+
+```bash
+score-k8s init --no-sample --patch-templates score-k8s/argo-rollouts.tpl
+score-k8s generate score-k8s/score-argo-rollouts.yaml
+```
+
+`argo-rollouts.tpl` converts the generated Deployment into an `argoproj.io/v1alpha1` Rollout in `manifests.yaml`. It keeps the selector and Pod template, defaults to four replicas unless a count is already set, and leaves Services and unannotated Workloads unchanged. If you use other templates that patch Deployments, list this one last in the same `score-k8s init` command.
+
+To try the update, [install the Argo Rollouts controller and CRDs in your cluster and the kubectl plugin locally](https://argo-rollouts.readthedocs.io/en/stable/installation/). Point `kubectl` at a fresh namespace. The initial deployment skips the canary steps, so wait for the blue version to become healthy before switching to yellow:
+
+```bash
+kubectl apply -f manifests.yaml
+kubectl argo rollouts status rollouts-demo --timeout 2m
+
+score-k8s generate score-k8s/score-argo-rollouts.yaml \
+    --override-property containers.demo.image=argoproj/rollouts-demo:yellow
+kubectl apply -f manifests.yaml
+kubectl argo rollouts get rollout rollouts-demo --watch
+```
+
+During the 30-second pause, one of the four replicas runs yellow. Without a traffic router, the 25% weight refers to the replica split, not an exact share of requests. Argo Rollouts then promotes yellow automatically. Once the Rollout is healthy, stop watching with `Ctrl+C` and clean up with `kubectl delete -f manifests.yaml`.
 
 ## Examples by the community using this library
 
